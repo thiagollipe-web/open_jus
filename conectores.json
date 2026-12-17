@@ -1,0 +1,32 @@
+{
+  "lote_csv": {
+    "repo": "DanielFillol/DataJUD_API_CALLER",
+    "linguagem": "Go",
+    "quando_usar": "Extração em massa assíncrona a partir de CSV de números CNJ."
+  },
+  "analise_dataframe": {
+    "repo": "jespimentel/api_cnj",
+    "linguagem": "Python/Pandas",
+    "quando_usar": "Análise estatística e DataFrames de movimentações."
+  },
+  "agente_mcp": {
+    "repo": "DeHor-Labs/mcp-juridico-brasil",
+    "linguagem": "Python/MCP",
+    "quando_usar": "Automação nativa por agente de IA via servidor MCP."
+  },
+  "tjsp_esaj": {
+    "repo": "jjesusfilho/tjsp",
+    "linguagem": "R",
+    "quando_usar": "TJSP/e-SAJ e API mobile quando a API REST pública falha."
+  },
+  "crawler_generico": {
+    "repo": "thiagozs/crawler-jus",
+    "linguagem": "NodeJS/Python",
+    "quando_usar": "Raspagem local de portais de tribunais sem API."
+  },
+  "legislacao": {
+    "repo": "ctresb/leis",
+    "linguagem": "Markdown",
+    "quando_usar": "Acervo de legislação (CF, leis federais/estaduais) com YAML."
+  }
+}
