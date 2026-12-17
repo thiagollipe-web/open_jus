@@ -102,3 +102,22 @@ func TestIntegration(t *testing.T) {
 		t.Fatal("erro do provedor")
 	}
 }
+
+func TestGemini(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "mock-key")
+	prev := client.Transport
+	defer func() { client.Transport = prev }()
+	client.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "generativelanguage.googleapis.com" || r.Header.Get("Authorization") != "Bearer mock-key" {
+			t.Fatal("destino")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"choices":[{"message":{"content":"ok"}}]}`))}, nil
+	})
+	for q, status := range map[string]int{"teste": 200, "123.456.789-00": 422, "0000001-11.2025.8.26.0001": 422} {
+		w := httptest.NewRecorder()
+		handler(nil).ServeHTTP(w, httptest.NewRequest("POST", "/api/chat", strings.NewReader(`{"gemini":true,"mensagens":[{"role":"user","content":"`+q+`"}]}`)))
+		if w.Code != status || strings.Contains(w.Body.String(), "mock-key") {
+			t.Fatal(w.Code)
+		}
+	}
+}

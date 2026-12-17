@@ -187,7 +187,9 @@ section{scroll-margin-top:74px}
   <span class="tag rv">Experimente</span>
   <h2 class="rv">Ferramentas ao vivo.</h2>
   <div class="tools">
-    <div class="card wide rv" id="bot"><h3>Pergunte ao bot</h3><p>Grátis, roda no seu navegador e aprende com você. <span id="api-st" class="pill">verificando API…</span></p>
+    <div class="card wide rv" id="bot"><h3>Pergunte ao bot</h3><p>Use as ferramentas do OpenJus ou consulte o Gemini. <span id="api-st" class="pill">verificando API…</span></p>
+      <label><input type="checkbox" id="gemini" style="width:auto"> Enviar esta pergunta ao Google Gemini</label>
+      <small>Evite nomes, documentos e informações sigilosas. Confira as fontes da resposta.</small>
       <div id="chat" aria-live="polite"><div class="msg b">Olá! Pergunte sobre prazos, termos jurídicos, processos ou leis.</div></div>
       <div class="chips"><button onclick="sug(this)">O que significa trânsito em julgado?</button><button onclick="sug(this)">O que é conclusos para despacho?</button><button onclick="sug(this)">ajuda</button></div>
       <div class="row"><input id="b-q" placeholder="Digite sua pergunta" aria-label="Pergunta" onkeydown="if(event.key==='Enter')bot()"><button class="go" onclick="bot()">Enviar</button></div>
@@ -297,6 +299,14 @@ async function viaSLM(q){
   try{const o=await SLM(msgs,{max_new_tokens:220,do_sample:false,repetition_penalty:1.1});const t=o[0].generated_text.at(-1).content.trim();
     if(!t||/n[ãa]o sei responder/i.test(t))return null;return t+'\n(resumo gerado por IA local a partir das fontes acima; confira o texto oficial)'}catch(e){return null}}
 async function responder(q){
+  if($('gemini').checked){
+    $('gemini').checked=false;
+    try{
+      const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gemini:true,mensagens:[{role:'user',content:q}]})});
+      const d=await r.json();
+      return r.ok?'Gemini · '+d.resposta:d.detail;
+    }catch{return 'Não foi possível acessar o Gemini.'}
+  }
   let m=q.match(/^ensinar:\s*(.+?)\s*=>\s*(.+)$/is);
   if(m){const l=mem();l.push({q:m[1],a:m[2]});localStorage.setItem(MEM_KEY,JSON.stringify(l));
     fetch('/api/ensinar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pergunta:m[1],resposta:m[2]})}).catch(()=>{});

@@ -45,7 +45,7 @@ func register(m *http.ServeMux, db *sql.DB) {
 	m.HandleFunc("GET /api/saude", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, obj{"status": "ok", "versao": "2.0-go"}) })
 	m.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		_, e := search(r.Context(), "direito", 1, false)
-		reply(w, 200, obj{"indice_de_leis": e == nil, "datajud_chave_definida": key() != "", "ia_gratuita_configurada": os.Getenv("FREE_LLM_BASE_URL") != "" && os.Getenv("FREE_LLM_MODEL") != "", "ia_chave_definida": os.Getenv("FREE_LLM_API_KEY") != ""})
+		reply(w, 200, obj{"gemini_configurado": os.Getenv("GEMINI_API_KEY") != "", "indice_de_leis": e == nil, "datajud_chave_definida": key() != "", "ia_gratuita_configurada": os.Getenv("GEMINI_API_KEY") != "" || os.Getenv("FREE_LLM_BASE_URL") != "" && os.Getenv("FREE_LLM_MODEL") != "", "ia_chave_definida": os.Getenv("GEMINI_API_KEY") != "" || os.Getenv("FREE_LLM_API_KEY") != ""})
 	})
 	m.HandleFunc("GET /api/conectores", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, connectors) })
 	m.HandleFunc("GET /api/traduzir", func(w http.ResponseWriter, r *http.Request) {
@@ -186,7 +186,10 @@ type message struct {
 }
 
 func chat(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	var p struct{ Mensagens []message }
+	var p struct {
+		Mensagens []message
+		Gemini    bool
+	}
 	if !decode(r, &p) || len(p.Mensagens) > 40 {
 		fail(w, 422, "Conversa inválida.")
 		return
@@ -208,6 +211,10 @@ func chat(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	if r.URL.Path == "/api/chat-llm" {
 		paid(w, r, db, p.Mensagens)
+		return
+	}
+	if p.Gemini {
+		gemini(w, r, q)
 		return
 	}
 	answer := func(s string) { reply(w, 200, obj{"resposta": s}) }

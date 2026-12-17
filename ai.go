@@ -83,3 +83,36 @@ func paid(w http.ResponseWriter, r *http.Request, db *sql.DB, msgs []message) {
 	}
 	reply(w, 200, obj{"resposta": out.Content[0].Text, "tokens": cost, "saldo": obj{"creditos": credits, "gratis_restante": free - deduct}})
 }
+
+var geminiSlots = make(chan struct{}, 2)
+
+func gemini(w http.ResponseWriter, r *http.Request, q string) {
+	k := strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+	if k == "" {
+		fail(w, 503, "Gemini não configurado.")
+		return
+	}
+	if len(q) > 3000 || cpf.MatchString(q) || numberText.MatchString(q) {
+		fail(w, 422, "Use até 3.000 bytes e remova CPF e número do processo.")
+		return
+	}
+	select {
+	case geminiSlots <- struct{}{}:
+		defer func() { <-geminiSlots }()
+	default:
+		fail(w, 429, "Gemini ocupado. Tente novamente em instantes.")
+		return
+	}
+	var out struct{ Choices []struct{ Message message } }
+	model := env("GEMINI_MODEL", "gemini-3.1-flash-lite")
+	err := post(r.Context(), "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", map[string]string{"Authorization": "Bearer " + k}, obj{"model": model, "messages": []message{{"system", "Responda em português brasileiro com brevidade. Para questões jurídicas, indique incertezas, não invente normas e não solicite dados pessoais."}, {"user", q}}, "max_tokens": 768}, &out)
+	if err != nil || len(out.Choices) == 0 || out.Choices[0].Message.Content == "" {
+		if code, ok := err.(providerError); ok {
+			fail(w, 502, "Gemini retornou "+code.Error()+".")
+			return
+		}
+		fail(w, 502, "Gemini indisponível no momento.")
+		return
+	}
+	reply(w, 200, obj{"resposta": out.Choices[0].Message.Content, "modelo": model})
+}
