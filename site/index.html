@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OpenJus — O Direito brasileiro, aberto.</title>
 <!-- Endereço da API hospedada (ex.: https://openjus-api.onrender.com). Vazio = mesma origem. -->
-<meta name="openjus-api" content="https://openjus-api-s5qp.onrender.com">
+<meta name="openjus-api" content="https://openjus-go.onrender.com">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -93,7 +93,7 @@ button.go:hover{background:var(--ac);color:#000}.row{display:flex;gap:14px;align
 .pill.ok{border-color:#3d7a4a;color:#7fd093}.need{font-size:.75rem;color:var(--mut)}
 #apoie .pix{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 #apoie code{font-size:.72rem;color:var(--mut);word-break:break-all;max-width:60ch;display:block}
-pre{white-space:pre-wrap;font:.86rem/1.55 ui-monospace,Menlo,monospace;color:#cfcbc2;margin-top:18px;max-height:300px;overflow:auto}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:.96rem/1.6 var(--sans);color:#cfcbc2;margin-top:18px;max-height:300px;overflow:auto}
 .wide{grid-column:1/-1}
 /* footer */
 footer{padding:14vh 4vw 6vh;border-top:1px solid var(--bd)}
@@ -193,7 +193,7 @@ section{scroll-margin-top:74px}
       <div class="row"><input id="b-q" placeholder="Digite sua pergunta" aria-label="Pergunta" onkeydown="if(event.key==='Enter')bot()"><button class="go" onclick="bot()">Enviar</button></div>
       <div class="slm"><button class="link" id="slm-btn" onclick="ativarSLM()">⚡ Ativar IA local</button><small id="slm-st">opcional · ≈400 MB · roda no seu aparelho · grátis</small></div></div>
     <div class="card rv"><h3>Prazos do CPC</h3><p>Arts. 219, 220 e 224. Roda no seu navegador.</p>
-      <label>Intimação/publicação<input id="p-ini" type="date"></label><label>Dias<input id="p-dias" type="number" value="15" min="1"></label>
+      <label>Intimação/publicação<input id="p-ini" type="date"></label><label>Dias<input id="p-dias" type="number" value="15" min="1" max="365"></label>
       <label><input id="p-uteis" type="checkbox" checked>Dias úteis</label><br><button class="go" onclick="prazo()">Calcular</button><pre id="p-out"></pre></div>
     <div class="card rv"><h3>Processo</h3><p>Número CNJ → DataJud (API pública). <span class="need">precisa da API</span></p>
       <input id="c-num" placeholder="NNNNNNN-DD.AAAA.J.TT.OOOO" aria-label="Número CNJ"><button class="go" onclick="processo()">Consultar</button><pre id="c-out"></pre></div>
@@ -227,8 +227,19 @@ const _f=window.fetch.bind(window);window.fetch=(u,o)=>_f(typeof u==='string'&&u
   for(let i=0;i<8&&!API_OK;i++){try{const r=await fetch('/api/saude');API_OK=r.ok}catch(_){ }if(!API_OK)await new Promise(ok=>setTimeout(ok,9000))}
   e.textContent=API_OK?'API conectada':'modo navegador (processos e leis precisam da API)';if(API_OK)e.classList.add('ok')})();
 function copiarPix(){navigator.clipboard.writeText($('pix').textContent.trim()).then(()=>{$('pix-btn').textContent='Copiado ✓';setTimeout(()=>$('pix-btn').textContent='Copiar Pix',2000)})}
-const show=(id,d)=>$(id).textContent=typeof d==='string'?d:JSON.stringify(d,null,2);
-async function call(id,url,opt){try{const r=await fetch(url,opt);show(id,await r.json())}catch(e){show(id,'Erro: '+e.message+' (API offline? rode openjus-api)')}}
+const show=(id,d)=>$(id).textContent=typeof d==='string'?d:formatar(d);
+function formatar(d){
+  if(d.detail)return d.detail;
+  if(Array.isArray(d))return d.length?d.map(t=>[t.titulo,t.situacao||'Vigência não confirmada',t.texto,t.fonte||t.urn].join('\\n')).join('\\n\\n'):'Nenhum trecho encontrado.';
+  if(d.vencimento){
+    const br=s=>s.split('-').reverse().join('/');
+    return ['Vencimento estimado em '+br(d.vencimento),'Início da contagem em '+br(d.inicio_contagem),$('p-uteis').checked?'Dias úteis · CPC, arts. 219, 220 e 224':'Dias corridos · vencimento ajustado ao próximo dia útil',d.aviso].join('\\n');
+  }
+  if(d.sigiloso)return d.aviso;
+  if(!d.encontrado)return 'Processo não encontrado no DataJud.';
+  return [d.classe,d.orgao_julgador,d.assuntos.join(', '),'Últimas movimentações',...d.movimentos.map(m=>[m.data?.slice(0,10),m.nome,m.explicacao].filter(Boolean).join(' · '))].join('\\n');
+}
+async function call(id,url,opt){show(id,'Consultando…');try{const r=await fetch(url,opt);show(id,await r.json())}catch(e){show(id,'Erro: '+e.message+' (verifique a conexão)')}}
 const processo=()=>call('c-out','/api/processo/'+encodeURIComponent($('c-num').value));
 const leis=()=>call('l-out','/api/leis?q='+encodeURIComponent($('l-q').value));
 function traduzir(){const q=norm($('t-q').value),k=Object.keys(GLOS).sort((a,b)=>b.length-a.length).find(k=>q.includes(norm(k)));
@@ -242,7 +253,7 @@ const util=d=>d.getUTCDay()%6!=0&&!feriados(d.getUTCFullYear()).has(iso(d))&&!re
 const proxUtil=d=>{while(!util(d))d=add(d,1);return d};
 function prazo(){
   const ini=new Date($('p-ini').value+'T00:00:00Z'),dias=+$('p-dias').value;
-  if(isNaN(ini)||dias<1)return show('p-out','Informe data e prazo válidos.');
+  if(isNaN(ini)||!Number.isInteger(dias)||dias<1||dias>365)return show('p-out','Informe data e prazo válidos.');
   let v,c;
   if($('p-uteis').checked){c=proxUtil(add(ini,1));v=c;for(let n=dias-1;n>0;n--)v=proxUtil(add(v,1))}
   else{c=add(ini,1);v=proxUtil(add(ini,dias))}
@@ -277,7 +288,7 @@ async function contexto(q){
   const c=[];
   Object.entries(GLOS).map(([k,v])=>[sim(q,k+' '+v),k,v]).filter(x=>x[0]>.12).sort((a,b)=>b[0]-a[0]).slice(0,3).forEach(x=>c.push(x[1]+': '+x[2]));
   mem().map(x=>[sim(q,x.q),x]).filter(x=>x[0]>.25).sort((a,b)=>b[0]-a[0]).slice(0,2).forEach(x=>c.push(x[1].q+' → '+x[1].a));
-  try{const r=await fetch('/api/leis?vigentes=true&limite=2&q='+encodeURIComponent(q));if(r.ok)(await r.json()).forEach(t=>c.push((t.titulo||'')+' '+(t.urn||'')+': '+t.texto.slice(0,500)))}catch(e){}
+  try{const r=await fetch('/api/leis?limite=2&q='+encodeURIComponent(q));if(r.ok)(await r.json()).forEach(t=>c.push((t.titulo||'')+' '+(t.urn||'')+': '+t.texto.slice(0,500)))}catch(e){}
   return c}
 async function viaSLM(q){
   if(!SLM)return null;const ctx=await contexto(q);if(!ctx.length)return null;
@@ -295,7 +306,7 @@ async function responder(q){
   if(cnj){try{const r=await fetch('/api/processo/'+encodeURIComponent(cnj[0]));const d=await r.json();
       if(!r.ok)return 'Não consegui: '+(d.detail||r.status);if(!d.encontrado)return 'Processo não encontrado no DataJud.';if(d.sigiloso)return d.aviso;
       return ['Classe: '+d.classe,'Assuntos: '+(d.assuntos.join(', ')||'—'),'Órgão: '+d.orgao_julgador,'Últimas movimentações:',...d.movimentos.slice(0,5).map(x=>'• '+(x.data||'').slice(0,10)+' — '+x.nome+': '+x.explicacao)].join('\n')
-    }catch(e){return 'Para consultar processo preciso da API (rode openjus-api).'}}
+    }catch(e){return 'A consulta de processos está temporariamente indisponível.'}}
   if(/^\s*(oi|ol[aá]|bom dia|boa tarde|boa noite|e a[ií])[!.\s]*$/i.test(q))return 'Olá! '+AJUDA;
   if(/\bprocess(o|os|ual)\b/i.test(q)&&q.length<80)return 'Para consultar um processo, envie o número CNJ completo, no formato NNNNNNN-DD.AAAA.J.TT.OOOO (ex.: 0000000-00.2024.8.26.0100). Ele aparece na intimação, no site do tribunal ou com seu advogado.';
   const ini=parseData(q),dm=q.match(/\b(\d{1,3})\s*dias?\b/i);

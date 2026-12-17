@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -49,8 +50,9 @@ func call(ctx context.Context, db *sql.DB, name string, a obj) (any, bool) {
 			break
 		}
 		a["inicio"] = get("data_inicio")
-		code, v := calculate(a)
-		return json.RawMessage(v), code != 200
+		raw, _ := json.Marshal(a)
+		code, v := calculate(bytes.NewReader(raw))
+		return v, code != 200
 	case "buscar_legislacao":
 		n := 5
 		if v, ok := a["limite"].(float64); ok {

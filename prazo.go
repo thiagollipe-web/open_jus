@@ -31,29 +31,30 @@ func util(d time.Time, extra map[time.Time]bool) bool {
 	return true
 }
 func prazo(w http.ResponseWriter, r *http.Request) {
+	code, v := calculate(r.Body)
+	reply(w, code, v)
+}
+func calculate(body io.Reader) (int, obj) {
 	p := struct {
 		Inicio string
 		Dias   int
 		Uteis  bool     `json:"dias_uteis"`
 		Extras []string `json:"feriados_extras"`
 	}{Uteis: true}
-	invalid := func() { reply(w, 422, obj{"detail": "Use datas AAAA-MM-DD e 1 a 365 dias."}) }
-	dec := json.NewDecoder(r.Body)
+	invalid := obj{"detail": "Use datas AAAA-MM-DD e 1 a 365 dias."}
+	dec := json.NewDecoder(body)
 	if dec.Decode(&p) != nil || dec.Decode(new(any)) != io.EOF || p.Dias < 1 || p.Dias > 365 || len(p.Extras) > 1000 {
-		invalid()
-		return
+		return 422, invalid
 	}
 	d, err := time.Parse(time.DateOnly, p.Inicio)
 	if err != nil || d.Year() < 1 {
-		invalid()
-		return
+		return 422, invalid
 	}
 	extra := map[time.Time]bool{}
 	for _, v := range p.Extras {
 		t, e := time.Parse(time.DateOnly, v)
 		if e != nil {
-			invalid()
-			return
+			return 422, invalid
 		}
 		extra[t] = true
 	}
@@ -78,8 +79,7 @@ func prazo(w http.ResponseWriter, r *http.Request) {
 		d = d.AddDate(0, 0, 1)
 	}
 	if d.Year() > 9999 {
-		invalid()
-		return
+		return 422, invalid
 	}
-	reply(w, 200, obj{"inicio_evento": p.Inicio, "inicio_contagem": first, "vencimento": d.Format(time.DateOnly), "dias": p.Dias, "fundamentos": fund, "aviso": "Confira feriados locais e a data efetiva da intimação."})
+	return 200, obj{"inicio_evento": p.Inicio, "inicio_contagem": first, "vencimento": d.Format(time.DateOnly), "dias": p.Dias, "fundamentos": fund, "aviso": "Confira feriados locais e a data efetiva da intimação."}
 }

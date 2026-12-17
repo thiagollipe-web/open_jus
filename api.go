@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"net/http/httptest"
+
 	"os"
 	"regexp"
 	"strconv"
@@ -180,13 +180,6 @@ var days = regexp.MustCompile(`(?i)([0-9]{1,3})\s+dias`)
 var dateText = regexp.MustCompile(`\d{4}-\d\d-\d\d|\d\d/\d\d/\d{4}`)
 var numberText = regexp.MustCompile(`\b\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}\b`)
 
-func calculate(data obj) (int, string) {
-	b, _ := json.Marshal(data)
-	w := httptest.NewRecorder()
-	prazo(w, httptest.NewRequest("POST", "/api/prazo", bytes.NewReader(b)))
-	return w.Code, w.Body.String()
-}
-
 type message struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
@@ -234,9 +227,8 @@ func chat(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			d = t.Format(time.DateOnly)
 		}
 		n, _ := strconv.Atoi(m[1])
-		_, s := calculate(obj{"dias": n, "inicio": d, "dias_uteis": !strings.Contains(strings.ToLower(q), "corridos")})
-		var v obj
-		json.Unmarshal([]byte(s), &v)
+		raw, _ := json.Marshal(obj{"dias": n, "inicio": d, "dias_uteis": !strings.Contains(strings.ToLower(q), "corridos")})
+		_, v := calculate(bytes.NewReader(raw))
 		if end, ok := v["vencimento"].(string); ok {
 			answer("Vencimento estimado em " + end + ". Confira os feriados locais.")
 		} else {
