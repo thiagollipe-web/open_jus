@@ -121,7 +121,7 @@ func mcp(db *sql.DB) {
 		case "tools/list":
 			res["result"] = obj{"tools": catalog}
 		case "tools/call":
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 			value, bad := call(ctx, db, req.Params.Name, req.Params.Arguments)
 			cancel()
 			s, ok := value.(string)

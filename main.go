@@ -132,7 +132,7 @@ func handler(db *sql.DB) http.Handler {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-		ctx, cancel := context.WithTimeout(r.Context(), 35*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		defer cancel()
 		mux.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -160,13 +160,13 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8000"
 	}
-	s := &http.Server{Addr: addr, Handler: handler(db), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second}
+	s := &http.Server{Addr: addr, Handler: handler(db), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan struct{})
 	go func() {
 		<-ctx.Done()
-		deadline, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+		deadline, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 		defer cancel()
 		if err := s.Shutdown(deadline); err != nil {
 			log.Print(err)

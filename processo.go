@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -17,8 +18,15 @@ import (
 	"time"
 )
 
-var client = &http.Client{Timeout: 24 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+var protocols = new(http.Protocols)
 
+func init() { protocols.SetHTTP1(true) }
+
+var client = &http.Client{Transport: &http.Transport{Protocols: protocols, MaxIdleConnsPerHost: 4, IdleConnTimeout: 45 * time.Second, TLSHandshakeTimeout: 10 * time.Second}, Timeout: 42 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+type providerError int
+
+func (e providerError) Error() string { return fmt.Sprintf("HTTP %d", e) }
 func post(ctx context.Context, url string, headers map[string]string, body, out any) error {
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -38,7 +46,7 @@ func post(ctx context.Context, url string, headers map[string]string, body, out 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return errors.New("provedor indisponível")
+		return providerError(resp.StatusCode)
 	}
 	return json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(out)
 }
@@ -82,11 +90,24 @@ func processo(ctx context.Context, db *sql.DB, num string) (int, obj) {
 			}
 		}
 	}
-	err := post(ctx, "https://api-publica.datajud.cnj.jus.br/api_publica_"+alias+"/_search", map[string]string{"Authorization": "APIKey " + k}, obj{"query": obj{"match": obj{"numeroProcesso": number}}}, &out)
+	err := post(ctx, "https://api-publica.datajud.cnj.jus.br/api_publica_"+alias+"/_search", map[string]string{"Authorization": "APIKey " + k}, obj{"size": 1, "track_total_hits": false, "_source": []string{"numeroProcesso", "nivelSigilo", "classe.nome", "orgaoJulgador.nome", "assuntos.nome", "movimentos.nome", "movimentos.dataHora"}, "query": obj{"match": obj{"numeroProcesso": number}}}, &out)
 	bad := obj{"detail": "Consulta ao DataJud indisponível."}
-	if err != nil || out.Hits.Hits == nil {
-		return 502, bad
+	var upstream providerError
+	var network *net.OpError
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return 504, obj{"detail": "O DataJud não respondeu a tempo."}
+	case errors.As(err, &upstream):
+		if upstream == 429 {
+			return 503, obj{"detail": "Limite de consultas do DataJud atingido."}
+		}
+		return 502, obj{"detail": "O DataJud retornou " + upstream.Error() + "."}
+	case errors.As(err, &network):
+		return 502, obj{"detail": "Falha de conexão com o DataJud."}
+	case err != nil || out.Hits.Hits == nil:
+		return 502, obj{"detail": "Não foi possível interpretar a resposta do DataJud."}
 	}
+
 	if len(out.Hits.Hits) == 0 {
 		return 200, obj{"encontrado": false}
 	}

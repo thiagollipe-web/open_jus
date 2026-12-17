@@ -87,10 +87,18 @@ func TestIntegration(t *testing.T) {
 			t.Fatal("sigilo")
 		}
 	}
+
 	for _, tool := range catalog {
 		_, bad := call(context.Background(), db, tool["name"].(string), obj{"consulta": "consumidor", "dias": 1, "data_inicio": "2026-12-18", "numero_cnj": "00000011120258260001", "nome_movimento": "conclusos para despacho", "caso_de_uso": "csv"})
 		if bad {
 			t.Fatal(tool["name"])
 		}
+	}
+
+	client.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 401, Body: io.NopCloser(strings.NewReader("private"))}, nil
+	})
+	if v := request("/api/processo/00000011120258260001", "", false, 502); !strings.Contains(v, "401") || strings.Contains(v, "private") {
+		t.Fatal("erro do provedor")
 	}
 }
