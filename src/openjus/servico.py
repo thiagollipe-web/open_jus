@@ -17,19 +17,19 @@ async def consultar_processo(numero: str, client: DataJudClient | None = None) -
     p = await (client or DataJudClient()).consultar(numero)
     if p is None:
         return {"encontrado": False}
-    novos = memoria.novos_movimentos(s.db_path, p)
-    memoria.salvar_snapshot(s.db_path, p)
     if p.nivel_sigilo > 0:
         return {"encontrado": True, "sigiloso": True,
                 "aviso": "Processo em segredo de justiça: dados não exibidos nem armazenados."}
+    novos = memoria.novos_movimentos(s.db_path, p)
+    memoria.salvar_snapshot(s.db_path, p)
     legislacao = []
-    if s.db_path.exists():
+    if leis.indice_disponivel(s.leis_db_path):
         try:
             legislacao = [
                 {"titulo": t.titulo, "urn": t.urn, "arquivo": t.path, "trecho": t.texto[:500]}
-                for t in leis.cruzar_processo(s.db_path, p.classe or "", p.assuntos)
+                for t in leis.cruzar_processo(s.leis_db_path, p.classe or "", p.assuntos)
             ]
-        except sqlite3.OperationalError:  # índice ainda não criado
+        except (sqlite3.OperationalError, leis.IndiceLeisErro):  # índice ainda não criado
             legislacao = []
     return {
         "encontrado": True, "sigiloso": False,

@@ -51,6 +51,28 @@ Legislação, processos do DataJud/CNJ e prazos do CPC — numa API, num servido
 
 **Como cruza leis × processo:** o DataJud devolve classe e assuntos; o OpenJus monta uma busca na legislação *vigente* (campo `situacao` do YAML) e devolve os trechos com URN para citação.
 
+## API em Go · migração parcial
+
+Na raiz, após instalar as dependências abaixo, abra dois terminais.
+
+```sh
+uv run uvicorn openjus.api:app --host 127.0.0.1 --port 8001 --no-access-log
+# Segundo terminal, Go 1.24 ou posterior
+go test ./... && go run .
+```
+
+Abra http://127.0.0.1:8000. O Go serve o site e executa /api/cnj e /api/prazo.
+As demais rotas de API e administração usam o serviço Python local. O índice, o MCP e
+o chat ainda precisam de Python. A calculadora offline do site continua em JavaScript.
+O Go limita a concorrência a 64 requisições e o corpo a 1 MiB. Mantenha as portas em
+loopback, aplique limites por IP no proxy HTTPS público e evite registrar URLs de processos.
+O site usa a mesma origem, exceto no GitHub Pages, onde usa a meta openjus-api.
+
+Para trocar a chave pública do CNJ sem reiniciar, configure DATAJUD_API_KEY_FILE
+com o caminho absoluto de um segredo fora do site e do Git. Substitua o arquivo de forma
+atômica. Ele tem precedência sobre DATAJUD_API_KEY e é lido a cada consulta.
+O status indica configuração, sem verificar a validade da chave.
+
 ## 🚀 Início rápido
 
 ```bash

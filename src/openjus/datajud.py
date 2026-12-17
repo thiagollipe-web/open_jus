@@ -64,19 +64,39 @@ class DataJudClient:
 
     async def consultar(self, numero: str) -> ProcessoResumo | None:
         cnj: NumeroCNJ = parse_cnj(numero)
-        if not self.s.datajud_api_key:
+        key = self.s.datajud_api_key
+        if path := self.s.datajud_api_key_file:
+            try:
+                key = path.read_text(encoding="utf-8").strip()
+            except (OSError, UnicodeError):
+                raise DataJudError("Chave do DataJud indisponível.") from None
+        if not key or not key.isascii() or not key.isprintable():
             raise DataJudError("DATAJUD_API_KEY não configurada (veja .env.example).")
         url = f"{self.s.datajud_base_url}/api_publica_{cnj.alias_datajud}/_search"
         body = {"query": {"match": {"numeroProcesso": cnj.limpo}}}
-        headers = {"Authorization": f"APIKey {self.s.datajud_api_key}",
+        headers = {"Authorization": f"APIKey {key}",
                    "Content-Type": "application/json"}
         client = self._client or httpx.AsyncClient(timeout=30)
         try:
             r = await client.post(url, json=body, headers=headers)
+        except httpx.HTTPError:
+            raise DataJudError("Falha de comunicação com DataJud.") from None
         finally:
             if self._client is None:
                 await client.aclose()
         if r.status_code != 200:
             raise DataJudError(f"DataJud respondeu HTTP {r.status_code}")
-        hits = r.json().get("hits", {}).get("hits", [])
-        return normalizar(hits[0]) if hits else None
+        try:
+            hits = r.json()["hits"]["hits"]
+            if not isinstance(hits, list):
+                raise TypeError
+            if not hits:
+                return None
+            source = hits[0]["_source"]
+            if source["numeroProcesso"] != cnj.limpo or source["nivelSigilo"] is None:
+                raise ValueError
+            if str(source["nivelSigilo"]) != "0":
+                return ProcessoResumo(numero=cnj.limpo, nivel_sigilo=1)
+            return normalizar(hits[0])
+        except (AttributeError, ValueError, KeyError, TypeError):
+            raise DataJudError("Resposta do DataJud incompleta ou inválida.") from None
