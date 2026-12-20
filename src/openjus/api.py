@@ -150,7 +150,6 @@ def creditar(c: Credito, x_admin_token: str = Header(default="")) -> dict:
 def status() -> dict:
     """Diagnóstico sem segredos: o que está configurado neste servidor."""
     from . import ia_livre
-    from .bot_local import _tem_indice
 
     s = get_settings()
     return {
