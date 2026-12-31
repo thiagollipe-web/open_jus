@@ -1,0 +1,28 @@
+# OpenJus
+
+> Bot jurídico brasileiro, gratuito e open source (licença MIT): calcula prazos do CPC, traduz juridiquês, consulta processos no DataJud e busca legislação. Informativo; não substitui advogado.
+
+O OpenJus usa regras determinísticas para fazer as contas e traz o texto sempre da fonte. Não exige IA paga nem chave de API. O bot e o cálculo de prazos rodam no navegador; a consulta de processos e a busca de leis usam uma API própria. Há uma IA local opcional (cerca de 400 MB) que roda no aparelho do usuário.
+
+## Ferramentas
+
+- [Pergunte ao bot](https://thiagollipe-web.github.io/open_jus/#bot): responde sobre prazos, termos jurídicos, processos e leis; aprende com o usuário e guarda isso no navegador.
+- [Prazos do CPC](https://thiagollipe-web.github.io/open_jus/#ferramentas): contagem pelos arts. 219, 220 e 224 do CPC, em dias úteis ou corridos, com calendário forense offline.
+- [Processo](https://thiagollipe-web.github.io/open_jus/#ferramentas): consulta pelo número CNJ na API pública do DataJud.
+- [Legislação](https://thiagollipe-web.github.io/open_jus/#ferramentas): busca no acervo ctresb/leis, indexado por artigo.
+- [Juridiquês → português](https://thiagollipe-web.github.io/open_jus/#ferramentas): explica movimentações processuais em linguagem simples; funciona offline.
+
+## Arquitetura
+
+- Contexto: acervo ctresb/leis indexado por artigo e consulta ao DataJud por número CNJ.
+- Memória: snapshots de andamentos; segredo de justiça não é gravado e CPFs são mascarados (LGPD).
+- Referências: indica o conector certo do ecossistema (lote, pandas, MCP, e-SAJ).
+- Linguagem: traduz juridiquês e calcula prazos pelo CPC.
+
+## Código
+
+- [Repositório no GitHub](https://github.com/thiagollipe-web/open_jus)
+
+## Transparência
+
+A página tem um link de parceiro (afiliado) para uma extensão de IA paga, marcado como tal. O OpenJus em si continua gratuito.
