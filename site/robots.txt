@@ -1,0 +1,22 @@
+# Atenção: crawlers só leem robots.txt na raiz do domínio (thiagollipe-web.github.io/robots.txt).
+# Este arquivo fica em /open_jus/robots.txt e serve de referência; o sitemap deve ser enviado
+# direto no Google Search Console e no Bing Webmaster Tools.
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://thiagollipe-web.github.io/open_jus/sitemap.xml

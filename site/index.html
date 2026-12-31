@@ -12,6 +12,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0c">
 <meta name="description" content="Bot jurídico open source: legislação, processos do DataJud e prazos do CPC.">
+<link rel="canonical" href="https://thiagollipe-web.github.io/open_jus/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OpenJus — O Direito brasileiro, aberto.">
+<meta property="og:description" content="Bot jurídico open source: legislação, processos do DataJud e prazos do CPC.">
+<meta property="og:url" content="https://thiagollipe-web.github.io/open_jus/">
 <style>
 :root{--ink:#0a0a0c;--ink2:#121216;--fg:#f2efe8;--mut:#8d8a84;--ac:#d9b25f;--bd:#26262c;--ease:cubic-bezier(.77,0,.18,1);
 --serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -88,6 +93,7 @@ button.go:hover{background:var(--ac);color:#000}.row{display:flex;gap:14px;align
 .chips button{flex:none;background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:99px;padding:8px 14px;font:inherit;font-size:.82rem;cursor:pointer;transition:.3s}
 .chips button:hover{border-color:var(--ac);color:var(--ac)}
 .slm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.slm small{color:var(--mut)}
+.parceiro{margin-top:12px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;font-size:.86rem;line-height:1.45;color:var(--mut)}.parceiro a{color:var(--ac);font-weight:600}.parceiro span{opacity:.75}
 .link{background:none;border:0;color:var(--ac);font:inherit;font-size:.85rem;cursor:pointer;padding:6px 0;text-decoration:underline}
 .pill{display:inline-block;font-size:.72rem;padding:3px 10px;border-radius:99px;border:1px solid var(--bd);color:var(--mut);margin-left:4px}
 .pill.ok{border-color:#3d7a4a;color:#7fd093}.need{font-size:.75rem;color:var(--mut)}
@@ -172,7 +178,10 @@ footer p{color:var(--mut);margin-top:6vh;font-size:.85rem;max-width:70ch}
       <div id="chat" aria-live="polite"><div class="msg b">Olá! Pergunte sobre prazos, termos jurídicos, processos ou leis.</div></div>
       <div class="chips"><button onclick="sug(this)">O que significa trânsito em julgado?</button><button onclick="sug(this)">O que é conclusos para despacho?</button><button onclick="sug(this)">ajuda</button></div>
       <div class="row"><input id="b-q" placeholder="Digite sua pergunta" aria-label="Pergunta" onkeydown="if(event.key==='Enter')bot()"><button class="go" onclick="bot()">Enviar</button></div>
-      <div class="slm"><button class="link" id="slm-btn" onclick="ativarSLM()">⚡ Ativar IA local</button><small id="slm-st">opcional · ≈400 MB · roda no seu aparelho · grátis</small></div></div>
+      <div class="slm"><button class="link" id="slm-btn" onclick="ativarSLM()">⚡ Ativar IA local</button><small id="slm-st">opcional · ≈400 MB · roda no seu aparelho · grátis</small></div>
+      <p class="parceiro">Precisa resumir PDFs longos, jurisprudências ou aulas extensas com modelos de ponta (Claude/GPT) direto no navegador?
+        <a href="https://www.getmerlin.in/chat?ref=mjk3odk&amp;utm_source=openjus&amp;utm_medium=ia_local_cta&amp;utm_campaign=parceiro" target="_blank" rel="sponsored nofollow noopener">Testar extensão gratuita →</a>
+        <span>(link de parceiro, pago; apoia o OpenJus sem custo extra para você)</span></p></div>
     <div class="card rv"><h3>Prazos do CPC</h3><p>Arts. 219, 220 e 224. Roda no seu navegador.</p>
       <label>Intimação/publicação<input id="p-ini" type="date"></label><label>Dias<input id="p-dias" type="number" value="15" min="1"></label>
       <label><input id="p-uteis" type="checkbox" checked>Dias úteis</label><br><button class="go" onclick="prazo()">Calcular</button><div class="resultado" id="p-out" role="status" aria-live="polite"></div></div>
